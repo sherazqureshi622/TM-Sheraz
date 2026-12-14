@@ -1,0 +1,628 @@
+/* ==========================================================================
+   Glass Tasks: iOS 26 "Liquid Glass" styling
+   Layers: 1) deep gradient + drifting colour orbs  2) translucent blurred glass
+   panels with a specular edge  3) tinted status badges
+   ========================================================================== */
+
+/* ---------- Design tokens ---------- */
+:root {
+  --bg-1: #0a0e2a;
+  --bg-2: #1b1458;
+  --text: rgba(255, 255, 255, 0.95);
+  --text-dim: rgba(255, 255, 255, 0.62);
+  --text-faint: rgba(255, 255, 255, 0.4);
+
+  --glass-fill: linear-gradient(135deg, rgba(255,255,255,0.17), rgba(255,255,255,0.06));
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 10px 30px rgba(3, 5, 25, 0.35);
+
+  /* status tones */
+  --amber: #ffb53d;
+  --blue:  #55a8ff;
+  --green: #3ddc97;
+
+  --spring: cubic-bezier(0.22, 1.1, 0.36, 1);
+  --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+          "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 380px;            /* popup size */
+  height: 580px;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background: linear-gradient(160deg, var(--bg-1), var(--bg-2) 70%);
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+
+:focus-visible {
+  outline: 2px solid rgba(140, 190, 255, 0.9);
+  outline-offset: 2px;
+}
+
+/* ---------- Ambient background orbs ---------- */
+.backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  opacity: 0.75;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.orb-a { width: 220px; height: 220px; background: var(--orb-a); top: -60px;  left: -50px; }
+.orb-b { width: 200px; height: 200px; background: var(--orb-b); top: 38%;  right: -80px; animation-delay: -6s; }
+.orb-c { width: 210px; height: 210px; background: var(--orb-c); bottom: -80px; left: 20px;  animation-delay: -11s; opacity: 0.55; }
+
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(34px, -28px) scale(1.12); }
+}
+
+/* ---------- Reusable glass surface ---------- */
+.glass {
+  position: relative;
+  background: var(--glass-fill);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.35),      /* top highlight */
+    inset 0 -1px 0 rgba(255,255,255,0.05),
+    var(--glass-shadow);
+}
+
+/* Specular rim: a gradient border that glows at two opposite corners */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg,
+    rgba(255,255,255,0.75), rgba(255,255,255,0) 38%,
+    rgba(255,255,255,0) 62%, rgba(150,185,255,0.5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ---------- Layout ---------- */
+.app {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 0;
+}
+
+/* ---------- Header ---------- */
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 24px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.today { margin: 2px 0 0; font-size: 12px; color: var(--text-dim); }
+
+/* Pending counter */
+.counter {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 181, 61, 0.16);
+  border: 1px solid rgba(255, 181, 61, 0.4);
+  box-shadow: 0 0 18px rgba(255, 181, 61, 0.22), inset 0 1px 0 rgba(255,255,255,0.3);
+  color: #ffd68a;
+}
+.counter-num { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.counter-label { font-size: 12px; font-weight: 500; opacity: 0.85; }
+.counter.bump { animation: bump 0.4s var(--spring); }
+
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Filter tabs ---------- */
+.filters {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 4px;
+  border-radius: 18px;
+}
+
+/* The sliding thumb is moved by the --i custom property (0..3) set from JS */
+.filters-thumb {
+  position: absolute;
+  top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 4);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.14));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 4px 14px rgba(0,0,0,0.22);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.45s var(--spring);
+}
+
+.filter {
+  position: relative;
+  z-index: 1;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+  border-radius: 14px;
+  transition: color 0.25s var(--ease);
+}
+.filter:hover { color: var(--text); }
+.filter[aria-selected="true"] { color: #fff; font-weight: 600; }
+
+/* ---------- Toolbar ---------- */
+.toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.summary { color: var(--text-dim); }
+
+.link-btn {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--link);
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.2s, opacity 0.2s;
+}
+.link-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
+.link-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* ---------- Task list ---------- */
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 2px 92px;   /* bottom space so the + button never hides a card */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.25) transparent;
+}
+
+/* ---------- Task card ---------- */
+.card {
+  /* --tone drives the badge, dot and glow colour for each status */
+  --tone: var(--amber);
+  --tone-text: #ffd68a;
+
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 12px;
+  align-items: start;
+  padding: 13px 14px;
+  border-radius: 20px;
+  flex-shrink: 0;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card[data-status="doing"]     { --tone: var(--blue);  --tone-text: #b3d6ff; }
+.card[data-status="completed"] { --tone: var(--green); --tone-text: #a5f0cd; }
+
+.card-main { min-width: 0; }
+
+.card-text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  word-break: break-word;
+  transition: opacity 0.35s var(--ease), color 0.35s;
+}
+
+/* Completed: green-tinted card, faded text with a strike-through */
+.card[data-status="completed"] .card-text {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255,255,255,0.45);
+  opacity: 0.55;
+}
+
+.card-time { margin: 5px 0 0; font-size: 11.5px; color: var(--text-faint); }
+
+.card-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* ---------- Status dropdown button ---------- */
+.status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tone-text);
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tone) 22%, transparent),
+              inset 0 1px 0 rgba(255,255,255,0.28);
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s, color 0.3s, transform 0.2s var(--spring);
+}
+.status-btn:hover  { transform: translateY(-1px); }
+.status-btn:active { transform: scale(0.96); }
+.status-btn svg    { transition: transform 0.3s var(--spring); }
+.status-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 8px var(--tone);
+  transition: background 0.3s;
+}
+
+/* Delete button */
+.icon-btn {
+  width: 28px; height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-faint);
+  transition: background 0.2s, color 0.2s, transform 0.2s var(--spring);
+}
+.icon-btn:hover { background: rgba(255, 90, 110, 0.18); color: #ff8a98; }
+.icon-btn:active { transform: scale(0.9); }
+
+/* Card entrance (only the newly added card) and exit */
+.card.enter   { animation: cardIn 0.5s var(--spring); }
+.card.leaving { animation: cardOut 0.24s ease-in forwards; }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(-14px) scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes cardOut {
+  to { opacity: 0; transform: translateX(26px) scale(0.96); }
+}
+
+/* ---------- Custom status menu (shared, fixed-position) ---------- */
+.menu {
+  position: fixed;
+  z-index: 50;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  min-width: 150px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(40,45,95,0.62), rgba(30,30,80,0.5));
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.94) translateY(-6px);
+  transform-origin: top right;
+  transition: opacity 0.2s var(--ease), transform 0.3s var(--spring), visibility 0s 0.3s;
+}
+.menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.2s var(--ease), transform 0.3s var(--spring), visibility 0s;
+}
+
+.menu-item {
+  --tone: var(--amber);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: background 0.18s;
+}
+.menu-item[data-value="doing"]     { --tone: var(--blue); }
+.menu-item[data-value="completed"] { --tone: var(--green); }
+.menu-item:hover { background: rgba(255,255,255,0.14); }
+.menu-item .check { margin-left: auto; opacity: 0; color: var(--text); }
+.menu-item[aria-selected="true"] .check { opacity: 1; }
+
+/* ---------- Empty state ---------- */
+.empty {
+  position: absolute;
+  left: 0; right: 0;
+  top: 42%;
+  text-align: center;
+  padding: 0 40px;
+  pointer-events: none;
+}
+.empty[hidden] { display: none; }
+.empty-icon {
+  width: 56px; height: 56px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  color: var(--text-dim);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid var(--glass-border);
+}
+.empty-title { margin: 0; font-size: 15px; font-weight: 600; }
+.empty-hint  { margin: 4px 0 0; font-size: 13px; color: var(--text-dim); }
+
+/* ---------- Floating + button ---------- */
+.fab {
+  position: absolute;
+  right: 18px;
+  bottom: 44px;
+  z-index: 5;
+  width: 58px; height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.55), rgba(255,255,255,0) 45%),
+              linear-gradient(145deg, var(--acc-1), var(--acc-2));
+  border: 1px solid rgba(255,255,255,0.45);
+  box-shadow: 0 10px 26px rgba(var(--acc-rgb),0.55),
+              0 0 0 6px rgba(140,160,255,0.12),
+              inset 0 1px 0 rgba(255,255,255,0.6);
+  transition: transform 0.35s var(--spring), box-shadow 0.3s;
+}
+.fab:hover  { transform: scale(1.07) rotate(90deg); box-shadow: 0 12px 32px rgba(var(--acc-rgb),0.7), 0 0 0 8px rgba(140,160,255,0.16), inset 0 1px 0 rgba(255,255,255,0.6); }
+.fab:active { transform: scale(0.93); }
+
+/* ---------- Footer ---------- */
+.footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 9px 0 11px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--text-faint);
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Add-task bottom sheet ---------- */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+  background: rgba(6, 8, 28, 0.38);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease);
+}
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  width: 100%;
+  padding: 18px;
+  border-radius: 28px;
+  transform: translateY(40px) scale(0.97);
+  transition: transform 0.5s var(--spring);
+}
+.scrim.open .sheet { transform: none; }
+
+.sheet-title { display: block; margin-bottom: 10px; font-size: 16px; font-weight: 650; }
+
+.input {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 16px;
+  font-size: 15px;
+  background: rgba(10, 12, 40, 0.35);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.input::placeholder { color: var(--text-faint); }
+.input:focus {
+  border-color: rgba(140,180,255,0.75);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.25), 0 0 0 4px rgba(110,150,255,0.2);
+}
+
+.sheet-actions { display: flex; gap: 10px; margin-top: 14px; }
+
+.btn {
+  flex: 1;
+  padding: 12px 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.2s var(--spring), opacity 0.2s, box-shadow 0.3s;
+}
+.btn:active { transform: scale(0.96); }
+
+.btn-ghost {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.18);
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.16); }
+
+.btn-primary {
+  background: linear-gradient(145deg, var(--acc-1), var(--acc-2));
+  border: 1px solid rgba(255,255,255,0.4);
+  box-shadow: 0 6px 20px rgba(var(--acc-rgb),0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.btn-primary:disabled { opacity: 0.4; box-shadow: none; cursor: default; }
+
+/* ---------- Respect reduced-motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ==========================================================================
+   Themes: each theme only swaps these variables
+   ========================================================================== */
+:root {
+  --orb-a: #5b7cff; --orb-b: #ff6fd0; --orb-c: #26d3c0;
+  --acc-1: #6c8cff; --acc-2: #8a5cff; --acc-rgb: 108, 92, 255;
+  --link: #9fc4ff;
+}
+:root[data-theme="sunset"] {
+  --bg-1: #2a0c1c; --bg-2: #5c1c3a;
+  --orb-a: #ff7a45; --orb-b: #ff3d81; --orb-c: #ffb347;
+  --acc-1: #ff8a5c; --acc-2: #ff3d81; --acc-rgb: 255, 96, 110;
+  --link: #ffc2a6;
+}
+:root[data-theme="midnight"] {
+  --bg-1: #03050d; --bg-2: #0c1230;
+  --orb-a: #2f46ff; --orb-b: #5a2dff; --orb-c: #0f5fb8;
+  --acc-1: #4a6cff; --acc-2: #6a4aff; --acc-rgb: 84, 100, 255;
+  --link: #a9bcff;
+}
+:root[data-theme="midnight"] .orb { opacity: 0.5; }
+:root[data-theme="mint"] {
+  --bg-1: #042625; --bg-2: #0b4741;
+  --orb-a: #2ee6a6; --orb-b: #3ac7ff; --orb-c: #b4f06a;
+  --acc-1: #24d6a2; --acc-2: #2aa9e0; --acc-rgb: 36, 205, 170;
+  --link: #a0f0d8;
+}
+.orb { transition: background 0.8s ease; }
+
+/* ---------- Theme button + picker ---------- */
+.header-actions { display: flex; align-items: center; gap: 10px; }
+.theme-btn {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+  transition: transform 0.25s var(--spring), background 0.2s;
+}
+.theme-btn:active { transform: scale(0.9); background: rgba(255,255,255,0.2); }
+
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.theme-opt {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  font-size: 14px; font-weight: 600;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
+  transition: background 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.2s var(--spring);
+}
+.theme-opt:active { transform: scale(0.96); }
+.theme-opt[aria-pressed="true"] {
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.7);
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.12);
+}
+.swatch {
+  width: 30px; height: 30px; flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 4px 10px rgba(0,0,0,0.3);
+}
+
+/* ==========================================================================
+   iPhone / PWA adjustments
+   ========================================================================== */
+* { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
+
+/* Fill the whole screen and stop the page from rubber-banding */
+html, body {
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+body { height: 100dvh; }
+
+/* Keep content clear of the notch / Dynamic Island and the home indicator */
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+.footer { padding-bottom: calc(11px + env(safe-area-inset-bottom, 0px)); }
+.fab    { bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+
+/* --kb is set from JS when the iOS keyboard opens, so the sheet rides above it */
+.scrim { padding-bottom: calc(14px + max(var(--kb, 0px), env(safe-area-inset-bottom, 0px))); }
+
+/* Bigger touch targets; 16px inputs stop iOS from zooming on focus */
+.input        { font-size: 16px; }
+.card-text    { font-size: 16px; }
+.filter       { padding: 11px 0; }
+.status-btn   { padding: 8px 11px 8px 12px; font-size: 13px; }
+.icon-btn     { width: 36px; height: 36px; }
+.link-btn     { padding: 8px 10px; }
+.menu         { min-width: 172px; }
+.menu-item    { padding: 12px; }
+.btn          { padding: 14px 0; }
+
+/* No sticky hover states on touch screens */
+@media (hover: none) {
+  .fab:hover, .status-btn:hover { transform: none; }
+}
+
+/* ==========================================================================
+   Background fix: never rely on body-to-canvas propagation.
+   The dark base is set on <html>, and the gradient is painted by .backdrop.
+   ========================================================================== */
+html {
+  background-color: var(--bg-1);
+  color-scheme: dark;            /* stops browsers from forcing a light page */
+}
+body { background: var(--bg-1); }
+.backdrop {
+  z-index: 0;
+  background: linear-gradient(160deg, var(--bg-1), var(--bg-2) 70%);
+  transition: background 0.4s ease;
+}
+.app { z-index: 1; }

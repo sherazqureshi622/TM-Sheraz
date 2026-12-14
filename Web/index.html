@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="aurora">
+<head>
+  <meta charset="UTF-8" />
+  <!-- viewport-fit=cover lets the glass run under the iPhone notch / home bar -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Glass Tasks</title>
+
+  <!-- PWA / iOS "Add to Home Screen" settings -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Tasks" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a0e2a" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Ambient colour blobs: the glass needs something behind it to blur -->
+  <div class="backdrop" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+  </div>
+
+  <main class="app">
+
+    <!-- Header: title, date, pending counter and theme button -->
+    <header class="header glass">
+      <div class="header-text">
+        <h1>My Tasks</h1>
+        <p id="today" class="today"></p>
+      </div>
+      <div class="header-actions">
+        <div class="counter" id="counter" aria-live="polite" title="Pending tasks">
+          <span id="counterNum" class="counter-num">0</span>
+          <span class="counter-label">pending</span>
+        </div>
+        <button id="themeBtn" class="theme-btn" type="button" aria-label="Change theme">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter tabs -->
+    <nav class="filters glass" id="filters" role="tablist" aria-label="Filter tasks" style="--i: 0">
+      <span class="filters-thumb" aria-hidden="true"></span>
+      <button class="filter" role="tab" data-filter="all" aria-selected="true">All</button>
+      <button class="filter" role="tab" data-filter="pending" aria-selected="false">Pending</button>
+      <button class="filter" role="tab" data-filter="doing" aria-selected="false">Doing</button>
+      <button class="filter" role="tab" data-filter="completed" aria-selected="false">Completed</button>
+    </nav>
+
+    <!-- Summary line + bulk action -->
+    <div class="toolbar">
+      <span id="summary" class="summary"></span>
+      <button id="clearDone" class="link-btn" type="button">Clear completed</button>
+    </div>
+
+    <!-- Task list (cards are injected by app.js) -->
+    <section id="list" class="list" aria-label="Task list"></section>
+
+    <!-- Empty state -->
+    <div id="empty" class="empty" hidden>
+      <div class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+      </div>
+      <p id="emptyTitle" class="empty-title">Nothing here yet</p>
+      <p id="emptyHint" class="empty-hint">Tap + to add your first task.</p>
+    </div>
+
+    <!-- Floating (+) button -->
+    <button id="fab" class="fab" type="button" aria-label="Add a new task">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- Footer -->
+    <footer class="footer">Developed by Sheraz</footer>
+
+    <!-- Add-task bottom sheet -->
+    <div id="scrim" class="scrim" aria-hidden="true">
+      <form id="sheet" class="sheet glass" autocomplete="off">
+        <label for="taskInput" class="sheet-title">New task</label>
+        <input id="taskInput" class="input" type="text" maxlength="200" placeholder="What needs doing?" enterkeyhint="done" />
+        <div class="sheet-actions">
+          <button id="cancelBtn" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="addBtn" class="btn btn-primary" type="submit" disabled>Add task</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Theme picker sheet -->
+    <div id="themeScrim" class="scrim" aria-hidden="true">
+      <div class="sheet glass">
+        <div class="sheet-title">Theme</div>
+        <div id="themeGrid" class="theme-grid"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- One shared status menu (outside the cards so the list never clips it) -->
+  <ul id="statusMenu" class="menu glass" role="listbox" aria-label="Change status"></ul>
+
+  <script src="app.js"></script>
+</body>
+</html>
